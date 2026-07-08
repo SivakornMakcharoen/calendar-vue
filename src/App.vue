@@ -15,7 +15,7 @@ import { fmt } from './utils/date'
 
 const { theme, toggleTheme } = useTheme()
 const {
-  events, addEvent, deleteEvent, clearAll,
+  events, addEvent, updateEvent, deleteEvent, clearAll,
   syncCode, syncStatus, enableSync, disableSync, isSyncConfigured,
 } = useEvents()
 
@@ -28,6 +28,8 @@ const showDaySheet = ref(false)
 const showAddSheet = ref(false)
 const showResetConfirm = ref(false)
 const showSyncSheet = ref(false)
+// null = the event sheet is in "add" mode; an event object = "edit" mode
+const editingEvent = ref(null)
 
 const monthLabel = computed(() => THAI_MONTHS[viewMonth.value])
 const yearLabel = computed(() => viewYear.value + 543)
@@ -77,20 +79,41 @@ function handleSelectDay(dateStr) {
   selectedDate.value = dateStr
   showDaySheet.value = true
 }
+function handleChangeDate(dateStr) {
+  selectedDate.value = dateStr
+}
 function openAddSheet() {
+  editingEvent.value = null
+  showDaySheet.value = false
+  showAddSheet.value = true
+}
+function openEditSheet(index) {
+  const list = events[selectedDate.value] || []
+  const event = list[index]
+  if (!event) return
+  editingEvent.value = event
   showDaySheet.value = false
   showAddSheet.value = true
 }
 function closeAddSheet() {
   showAddSheet.value = false
+  editingEvent.value = null
   showDaySheet.value = true
 }
 function handleSaveEvent(event) {
-  addEvent(selectedDate.value, event)
+  if (editingEvent.value) {
+    updateEvent(selectedDate.value, editingEvent.value.id, event)
+  } else {
+    addEvent(selectedDate.value, event)
+  }
   closeAddSheet()
 }
-function handleDeleteEvent(index) {
-  deleteEvent(selectedDate.value, index)
+function handleDeleteFromSheet() {
+  if (!editingEvent.value) return
+  const list = events[selectedDate.value] || []
+  const idx = list.findIndex(e => e.id === editingEvent.value.id)
+  if (idx !== -1) deleteEvent(selectedDate.value, idx)
+  closeAddSheet()
 }
 function openSyncSheet() {
   showSyncSheet.value = true
@@ -130,7 +153,6 @@ function handleDisableSync() {
         @swipe-prev-year="goPrevYear"
         @swipe-next-year="goNextYear"
       />
-      <button class="today-fab" @click="goToday">วันนี้</button>
     </template>
 
     <YearView
@@ -138,22 +160,29 @@ function handleDisableSync() {
       :year="viewYear"
       :year-label="yearLabel"
       @select-month="handleSelectMonth"
+      @prev-year="goPrevYear"
+      @next-year="goNextYear"
     />
+
+    <button v-if="!showDaySheet" class="today-fab" @click="goToday">วันนี้</button>
 
     <DaySheet
       :show="showDaySheet"
       :selected-date="selectedDate"
       :events="events"
-      @delete-event="handleDeleteEvent"
       @add="openAddSheet"
+      @edit-event="openEditSheet"
+      @change-date="handleChangeDate"
       @close="showDaySheet = false"
     />
 
     <EventSheet
       :show="showAddSheet"
       :date-label="sheetDateLabel"
+      :editing-event="editingEvent"
       @save="handleSaveEvent"
       @cancel="closeAddSheet"
+      @delete="handleDeleteFromSheet"
     />
 
     <ConfirmSheet

@@ -183,6 +183,34 @@ export function useEvents() {
     }
   }
 
+  async function updateEvent(dateStr, id, patch) {
+    const list = events[dateStr]
+    if (!list) return
+    const idx = list.findIndex(e => e.id === id)
+    if (idx === -1) return
+    const updated = { ...list[idx], ...patch, id }
+    list[idx] = updated
+    list.sort(sortKey)
+    persist()
+
+    if (eventsCol && syncCode.value) {
+      try {
+        await setDoc(doc(eventsCol, id), {
+          syncCode: syncCode.value,
+          date: dateStr,
+          title: updated.title,
+          time: updated.time || null,
+          allDay: !!updated.allDay,
+          startTime: updated.startTime || null,
+          endTime: updated.endTime || null,
+          color: updated.color || null,
+        })
+      } catch (e) {
+        console.error('[sync] update failed', e)
+      }
+    }
+  }
+
   async function deleteEvent(dateStr, index) {
     const list = events[dateStr]
     if (!list) return
@@ -218,6 +246,7 @@ export function useEvents() {
   return {
     events,
     addEvent,
+    updateEvent,
     deleteEvent,
     clearAll,
     syncCode,

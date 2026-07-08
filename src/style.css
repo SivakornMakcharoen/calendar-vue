@@ -169,6 +169,10 @@ html, body {
 .sheet-btn { flex: 1; padding: 12px; border-radius: 12px; border: none; font-size: 16px; font-weight: 600; }
 .sheet-btn.cancel { background: var(--card2); color: var(--text); }
 .sheet-btn.save { background: var(--red); color: #fff; }
+.sheet-delete-link {
+  display: block; width: 100%; text-align: center; margin-top: 14px;
+  background: none; border: none; color: var(--red); font-size: 15px; font-weight: 600; padding: 6px;
+}
 
 /* All-day toggle + start/end time rows in the add-event sheet, styled like
    a native iOS grouped form (row label left, control right, hairline
@@ -212,7 +216,12 @@ html, body {
 
 /* Year view — grid of 12 mini-month calendars, tap one to jump to it */
 .year-view { flex: 1; overflow-y: auto; padding: 2px 16px calc(24px + env(safe-area-inset-bottom)); }
-.year-heading { font-size: 34px; font-weight: 800; color: var(--red); margin: 4px 0 16px; }
+.year-nav { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 4px 0 16px; }
+.year-nav-btn {
+  width: 32px; height: 32px; border-radius: 50%; background: var(--card2); border: none;
+  color: var(--text); display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.year-heading { font-size: 34px; font-weight: 800; color: var(--red); text-align: center; min-width: 120px; }
 .mini-months-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px 12px; }
 .mini-month-title { font-size: 14px; font-weight: 700; margin-bottom: 6px; }
 .mini-month.current .mini-month-title { color: var(--red); }
@@ -223,3 +232,63 @@ html, body {
 }
 .mini-day.other { visibility: hidden; }
 .mini-day.today { background: var(--red); color: #fff; font-weight: 700; }
+
+/* Full-screen day timeline view — replaces the old bottom-sheet day list,
+   mirroring the native Calendar app's day-detail screen. */
+.timeline-overlay {
+  position: fixed; inset: 0; z-index: 60; background: var(--bg);
+  display: flex; flex-direction: column;
+  padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom);
+  animation: slidein 0.2s ease;
+}
+@keyframes slidein { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+.tl-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 10px 4px; }
+.tl-icon-btn {
+  width: 34px; height: 34px; border-radius: 50%; background: var(--card2); border: none;
+  color: var(--text); display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.tl-icon-btn.add { color: var(--red); }
+.tl-header-title { font-size: 15px; font-weight: 700; text-align: center; flex: 1; padding: 0 8px; }
+
+.tl-weekstrip { display: flex; padding: 6px 8px 10px; gap: 4px; }
+.tl-day {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  background: none; border: none; padding: 6px 0; border-radius: 12px; color: var(--text);
+}
+.tl-day-label { font-size: 11px; font-weight: 600; color: var(--text-dim); }
+.tl-day-num {
+  width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 15px; font-weight: 600;
+}
+.tl-day.today .tl-day-num { color: var(--red); font-weight: 700; }
+.tl-day.selected .tl-day-num { background: var(--red); color: #fff; font-weight: 700; }
+
+.tl-holiday {
+  margin: 0 12px 8px; padding: 8px 12px; border-radius: 12px;
+  background: linear-gradient(135deg, rgba(255, 59, 48, 0.18), rgba(255, 59, 48, 0.06));
+  border: 1px solid rgba(255, 59, 48, 0.35);
+  font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px;
+}
+
+.tl-allday { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 12px 10px; }
+.tl-allday-chip {
+  border: none; border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 700; color: #fff;
+}
+
+.tl-grid-wrap { flex: 1; overflow-y: auto; padding: 0 12px; position: relative; }
+.tl-grid { position: relative; margin-left: 46px; border-left: 0.5px solid var(--sep); }
+.tl-hour-row { position: relative; border-top: 0.5px solid var(--sep); }
+.tl-hour-row:first-child { border-top: none; }
+.tl-hour-label {
+  position: absolute; left: -46px; top: -7px; width: 40px; text-align: right;
+  font-size: 11px; color: var(--text-dim);
+}
+.tl-empty-hint { position: absolute; top: 8px; left: 8px; color: var(--text-dim); font-size: 13px; }
+
+.tl-event {
+  position: absolute; border: none; border-radius: 8px; padding: 4px 8px; text-align: left;
+  color: #fff; overflow: hidden; box-shadow: 0 1px 4px var(--shadow);
+}
+.tl-event-title { font-size: 12.5px; font-weight: 700; line-height: 1.25; }
+.tl-event-time { font-size: 11px; opacity: 0.85; margin-top: 1px; }

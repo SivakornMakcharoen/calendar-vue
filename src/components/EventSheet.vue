@@ -1,14 +1,18 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { ref, computed, watch, nextTick } from 'vue'
 import ColorPicker from './ColorPicker.vue'
+import ConfirmSheet from './ConfirmSheet.vue'
 import { DEFAULT_EVENT_COLOR } from '../data/constants'
 
 const props = defineProps({
   show: { type: Boolean, required: true },
   dateLabel: { type: String, required: true },
+  // When set, the sheet opens pre-filled in "edit" mode for this event
+  // instead of a blank "add" form, and shows a delete option.
+  editingEvent: { type: Object, default: null },
 })
 
-const emit = defineEmits(['save', 'cancel'])
+const emit = defineEmits(['save', 'cancel', 'delete'])
 
 const title = ref('')
 const allDay = ref(false)
@@ -16,15 +20,31 @@ const startTime = ref('09:00')
 const endTime = ref('10:00')
 const color = ref(DEFAULT_EVENT_COLOR)
 const titleInput = ref(null)
+const pendingDelete = ref(false)
 
-// Reset the form fields whenever the sheet is opened
+const isEditing = computed(() => !!props.editingEvent)
+const sheetTitle = computed(() => isEditing.value ? 'แก้ไขกิจกรรม' : 'เพิ่มกิจกรรม')
+const saveLabel = computed(() => isEditing.value ? 'บันทึกการแก้ไข' : 'บันทึก')
+
+// Reset (or pre-fill, in edit mode) the form fields whenever the sheet opens.
 watch(() => props.show, async (isShown) => {
   if (isShown) {
-    title.value = ''
-    allDay.value = false
-    startTime.value = '09:00'
-    endTime.value = '10:00'
-    color.value = DEFAULT_EVENT_COLOR
+    const e = props.editingEvent
+    if (e) {
+      title.value = e.title || ''
+      allDay.value = !!e.allDay
+      startTime.value = e.startTime || e.time || '09:00'
+      endTime.value = e.endTime || '10:00'
+      color.value = e.color || DEFAULT_EVENT_COLOR
+    } else {
+      title.value = ''
+      allDay.value = false
+      startTime.value = '09:00'
+      endTime.value = '10:00'
+      color.value = DEFAULT_EVENT_COLOR
+    }
+    pendingDelete.value = false
+    await nextTick()
     await new Promise(r => setTimeout(r, 200))
     titleInput.value?.focus()
   }
@@ -52,12 +72,16 @@ function handleSave() {
     color: color.value,
   })
 }
+function confirmDelete() {
+  pendingDelete.value = false
+  emit('delete')
+}
 </script>
 
 <template>
   <div class="overlay" v-if="show" @click.self="$emit('cancel')">
     <div class="sheet">
-      <div class="sheet-title">เพิ่มกิจกรรม · {{ dateLabel }}</div>
+      <div class="sheet-title">{{ sheetTitle }} · {{ dateLabel }}</div>
 
       <div class="field-label">ชื่อกิจกรรม</div>
       <input
@@ -94,8 +118,20 @@ function handleSave() {
 
       <div class="sheet-btns">
         <button class="sheet-btn cancel" @click="$emit('cancel')">ยกเลิก</button>
-        <button class="sheet-btn save" @click="handleSave">บันทึก</button>
+        <button class="sheet-btn save" @click="handleSave">{{ saveLabel }}</button>
       </div>
+
+      <button v-if="isEditing" class="sheet-delete-link" @click="pendingDelete = true">
+        ลบกิจกรรมนี้
+      </button>
     </div>
+
+    <ConfirmSheet
+      :show="pendingDelete"
+      message="คุณแน่ใจหรือไม่ว่าคุณต้องการลบกิจกรรมนี้"
+      confirm-label="ลบกิจกรรม"
+      @confirm="confirmDelete"
+      @cancel="pendingDelete = false"
+    />
   </div>
 </template>
